@@ -1,4 +1,4 @@
-name: Deploy Frontend to Windows IIS
+name: Deploy Frontend (Next.js) to Windows VM
 
 on:
   push:
@@ -17,25 +17,25 @@ jobs:
         with:
           node-version: "18"
 
-      - name: Install frontend dependencies
+      - name: Install dependencies
         working-directory: frontend
         run: npm install
 
-      - name: Build Next.js frontend
+      - name: Build Next.js app
         working-directory: frontend
         run: npm run build
 
-      - name: Copy frontend to Windows VM via SSH
+      - name: Copy project to VM
         uses: appleboy/scp-action@v0.1.5
         with:
           host: ${{ secrets.FRONTEND_VM_IP }}
           username: ${{ secrets.FRONTEND_VM_USER }}
           key: ${{ secrets.FRONTEND_VM_KEY }}
           port: 22
-          source: "frontend/.next/**,frontend/public/**,frontend/package.json,frontend/next.config.js"
-          target: ${{ secrets.FRONTEND_IIS_PATH }}
+          source: "frontend/**"
+          target: "C:/apps/frontend"
 
-      - name: Restart IIS
+      - name: Run app on VM
         uses: appleboy/ssh-action@v0.1.7
         with:
           host: ${{ secrets.FRONTEND_VM_IP }}
@@ -43,4 +43,7 @@ jobs:
           key: ${{ secrets.FRONTEND_VM_KEY }}
           port: 22
           script: |
-            iisreset
+            cd C:/apps/frontend
+            npm install
+            npm run build
+            npx pm2 restart all || npx pm2 start npm --name "frontend" -- start
